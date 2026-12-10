@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>2.5ちゃんねるビューア</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+      }
+      :root {
+        color-scheme: light dark;
+        --bg: #e9e9e9;
+        --panel: #ffffff;
+        --panel-alt: #f5f5f5;
+        --border: #c9c9c9;
+        --border-strong: #a8a8a8;
+        --text: #1c1c1c;
+        --text-dim: #5f5f5f;
+        --text-faint: #8a8a8a;
+        --accent: #0b57a4;
+        --accent-hover-bg: #e3eefb;
+        --name: #117743;
+        --anchor: #0b57a4;
+        --selected-bg: #dcecfb;
+        --selected-border: #0b57a4;
+        --highlight-bg: #fff3a6;
+        --header-bg: #2f2f33;
+        --header-text: #f2f2f2;
+        --header-dim: #bdbdc2;
+        --tab-active-bg: #ffffff;
+        --tab-active-text: #111111;
+        --danger: #b3261e;
+        --badge-bg: #eeeeee;
+        --shadow: 0 1px 2px rgba(0,0,0,.08);
+        --zatsudan: #0b57a4;
+        --guchi: #8e44ad;
+        --vm: #0e7a5f;
+        --news: #c0392b;
+        --vip: #b8860b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141416;
+          --panel: #1e1e21;
+          --panel-alt: #26262a;
+          --border: #3a3a40;
+          --border-strong: #55555e;
+          --text: #e6e6e6;
+          --text-dim: #a9a9b0;
+          --text-faint: #7d7d85;
+          --accent: #7db3f0;
+          --accent-hover-bg: #26374d;
+          --name: #6fce96;
+          --anchor: #7db3f0;
+          --selected-bg: #26374d;
+          --selected-border: #7db3f0;
+          --highlight-bg: #5c5220;
+          --header-bg: #0c0c0e;
+          --header-text: #f2f2f2;
+          --header-dim: #9a9aa2;
+          --tab-active-bg: #e6e6e6;
+          --tab-active-text: #111111;
+          --danger: #f0908a;
+          --badge-bg: #2c2c31;
+          --shadow: 0 1px 2px rgba(0,0,0,.4);
+        }
+      }
+
+      .app { display: flex; flex-direction: column; height: 100dvh; }
+
+      /* ---------- toolbar ---------- */
+      .toolbar {
+        background: var(--header-bg);
+        color: var(--header-text);
+        padding: 8px 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        flex: 0 0 auto;
+      }
+      .boards { display: flex; flex-wrap: wrap; gap: 4px; }
+      .board-tab {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--header-dim);
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        min-height: 2.25rem;
+      }
+      .board-tab:hover { color: var(--header-text); }
+      .board-tab[aria-selected="true"] {
+        background: var(--tab-active-bg);
+        color: var(--tab-active-text);
+      }
+      .toolbar-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .toolbar-right label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: var(--header-dim);
+      }
+      .toolbar-right select {
+        font: inherit;
+        font-size: 13px;
+        padding: 4px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--panel);
+        color: var(--text);
+      }
+      .btn {
+        appearance: none;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid var(--border-strong);
+        background: var(--panel);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 6px 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 2.25rem;
+      }
+      .btn:hover { background: var(--accent-hover-bg); }
+      .btn:disabled { opacity: .55; cursor: default; }
+      .btn:disabled:hover { background: var(--panel); }
+      .btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn-primary { color: #0d1520; } }
+      .btn-primary:hover { background: var(--accent); filter: brightness(1.12); }
+      .btn-primary:disabled:hover { background: var(--accent); }
+
+      /* ---------- columns ---------- */
+      .columns {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 380px minmax(0, 1fr);
+      }
+
+      /* ---------- thread list column ---------- */
+      .col-list {
+        border-right: 1px solid var(--border-strong);
+        background: var(--panel-alt);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .list-tools {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+      .list-tools input[type="search"] {
+        font: inherit;
+        font-size: 13.5px;
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--text);
+      }
+      .list-status { font-size: 12px; color: var(--text-dim); min-height: 1.2em; }
+      .list-status.error { color: var(--danger); }
+      .thread-list { overflow-y: auto; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+      .thread-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        appearance: none;
+        border: none;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        padding: 10px 12px;
+        cursor: pointer;
+      }
+      .thread-item:hover { background: var(--accent-hover-bg); }
+      .thread-item.selected {
+        background: var(--selected-bg);
+        box-shadow: inset 3px 0 0 var(--selected-border);
+      }
+      .thread-item-title {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .thread-item-meta {
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        align-items: center;
+        font-size: 11.5px;
+        color: var(--text-dim);
+      }
+      .board-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: var(--badge-bg);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 1px 8px 1px 6px;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .board-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--text-faint); }
+      .board-dot.zatsudan { background: var(--zatsudan); }
+      .board-dot.guchi { background: var(--guchi); }
+      .board-dot.vm { background: var(--vm); }
+      .board-dot.news { background: var(--news); }
+      .board-dot.vip { background: var(--vip); }
+      .lock-badge {
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+        padding: 0 5px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--text-dim);
+      }
+      .list-foot {
+        padding: 8px 12px;
+        border-top: 1px solid var(--border);
+        font-size: 11.5px;
+        color: var(--text-faint);
+        flex: 0 0 auto;
+      }
+
+      /* ---------- thread view column ---------- */
+      .col-thread {
+        background: var(--bg);
+        overflow-y: auto;
+        min-height: 0;
+        overscroll-behavior: contain;
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) { .col-thread { scroll-behavior: auto; } }
+      .thread-head {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border-strong);
+        padding: 12px 18px 10px;
+        box-shadow: var(--shadow);
+      }
+      .thread-head-top { display: flex; gap: 10px; align-items: flex-start; }
+      .back-btn { display: none; flex: 0 0 auto; }
+      .thread-title {
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.5;
+        margin: 0;
+        overflow-wrap: anywhere;
+        flex: 1 1 auto;
+      }
+      .thread-head-meta {
+        margin-top: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+      .thread-url-row {
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .thread-url-link {
+        color: var(--anchor);
+        font-size: 12.5px;
+        line-height: 1.4;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        overflow-wrap: anywhere;
+        word-break: break-all;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .thread-url-link:hover { filter: brightness(1.25); }
+      .copy-url-btn { flex: 0 0 auto; font-size: 12.5px; padding: 4px 10px; min-height: 2rem; }
+      .copy-url-btn.copied { border-color: var(--name); color: var(--name); }
+      .fav-toggle-btn { flex: 0 0 auto; font-size: 12.5px; padding: 4px 10px; min-height: 2rem; }
+      .fav-toggle-btn.faved { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+      .board-tab.fav-tab { margin-left: 10px; }
+      .thread-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .thread-actions .note { font-size: 12px; color: var(--text-dim); }
+      .thread-status { padding: 10px 18px 0; font-size: 12.5px; color: var(--text-dim); }
+      .thread-status.error { color: var(--danger); }
+      .posts { padding: 6px 18px 40px; max-width: 880px; }
+      .post {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 9px 12px 11px;
+        margin-top: 10px;
+        scroll-margin-top: 150px;
+      }
+      .post.highlight { background: var(--highlight-bg); border-color: var(--border-strong); }
+      .post-head {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        align-items: baseline;
+        line-height: 1.5;
+      }
+      .post-num { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+      .post-name { color: var(--name); font-weight: 700; }
+      .post-id { color: var(--text-faint); font-size: 11.5px; }
+      .post-copy-btn {
+        appearance: none;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: var(--text-faint);
+        cursor: pointer;
+        padding: 2px 4px;
+        min-height: 0;
+        line-height: 0;
+        align-self: center;
+      }
+      .post-copy-btn:hover { color: var(--anchor); background: var(--accent-hover-bg); border-color: var(--border); }
+      .post-copy-btn svg { width: 13px; height: 13px; display: block; }
+      .post-copy-btn.copied { color: var(--name); border-color: var(--name); }
+      .post-body {
+        margin-top: 5px;
+        font-size: 14.5px;
+        line-height: 1.75;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .post-body a, .anchor-link {
+        color: var(--anchor);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+        background: none;
+        border: none;
+        font: inherit;
+        padding: 0;
+        min-height: 0;
+      }
+      .anchor-link { font-weight: 600; }
+      .post-body a:hover, .anchor-link:hover { filter: brightness(1.25); }
+      .empty-state {
+        padding: 60px 24px;
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 14px;
+        line-height: 1.9;
+      }
+      .empty-state .big { font-size: 15px; font-weight: 700; color: var(--text); }
+
+      /* ---------- mobile: one column, switch views ---------- */
+      @media (max-width: 860px) {
+        .columns { grid-template-columns: minmax(0, 1fr); }
+        .col-list { border-right: none; }
+        body[data-view="list"] .col-thread { display: none; }
+        body[data-view="thread"] .col-list { display: none; }
+        .back-btn { display: inline-flex; }
+        .posts { padding: 4px 10px 40px; }
+        .thread-head { padding: 10px 12px 9px; }
+        .thread-title { font-size: 15.5px; }
+        .toolbar { padding: 8px 10px; }
+        .toolbar-right { margin-left: 0; }
+      }
+    </style>
+  </head>
+  <body data-view="list">
+    <div class="app">
+      <header class="toolbar">
+        <nav class="boards" id="boardTabs" aria-label="板の切り替え"></nav>
+        <div class="toolbar-right">
+          <label>並び順
+            <select id="sortSel" aria-label="スレッドの並び順">
+              <option value="updated">更新順</option>
+              <option value="momentum">勢い順</option>
+              <option value="posts">レス数順</option>
+            </select>
+          </label>
+          <label>件数
+            <select id="limitSel" aria-label="取得件数">
+              <option value="15">15件</option>
+              <option value="20">20件</option>
+              <option value="30" selected>30件</option>
+            </select>
+          </label>
+          <button class="btn" id="refreshBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            更新
+          </button>
+        </div>
+      </header>
+
+      <div class="columns">
+        <aside class="col-list" aria-label="スレッド一覧">
+          <div class="list-tools">
+            <input type="search" id="filterInput" placeholder="スレタイで絞り込み" aria-label="スレッドタイトルの絞り込み" />
+            <div class="list-status" id="listStatus" role="status">読み込み中…</div>
+          </div>
+          <div class="thread-list" id="threadList"></div>
+          <div class="list-foot">2.5ちゃんねる（25ch.jp）の読み取り専用ビューアです。書き込みはできません。</div>
+        </aside>
+
+        <main class="col-thread" id="threadScroller" aria-label="スレッド本文">
+          <div id="threadPane">
+            <div class="empty-state" id="threadEmpty">
+              <div class="big">スレッドが選択されていません</div>
+              左の一覧からスレッドを選ぶと、ここにレスが表示されます。
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var MCP_URL = 'https://25ch.jp/mcp';
+        var BOARDS = [
+          { id: '', label: '全板' },
+          { id: 'zatsudan', label: '雑談' },
+          { id: 'guchi', label: '愚痴' },
+          { id: 'vm', label: 'VM・技術' },
+          { id: 'news', label: 'ニュー速' },
+          { id: 'vip', label: 'VIP' }
+        ];
+
+        var state = {
+          board: '',
+          sort: 'updated',
+          limit: 30,
+          threads: [],
+          selectedId: null,
+          thread: null,      // thread meta of open thread
+          posts: [],         // loaded posts, sorted by number
+          loadedAll: false,
+          loadingThread: false,
+          requestSeq: 0,
+          favorites: []
+        };
+
+        var els = {
+          boardTabs: document.getElementById('boardTabs'),
+          sortSel: document.getElementById('sortSel'),
+          limitSel: document.getElementById('limitSel'),
+          refreshBtn: document.getElementById('refreshBtn'),
+          filterInput: document.getElementById('filterInput'),
+          listStatus: document.getElementById('listStatus'),
+          threadList: document.getElementById('threadList'),
+          scroller: document.getElementById('threadScroller'),
+          pane: document.getElementById('threadPane')
+        };
+
+        /* ---------------- MCP client ---------------- */
+        var rpcId = 0;
+        function parseToolJson(text) {
+          var start = text.indexOf('{\n');
+          if (start < 0) start = text.indexOf('{');
+          var end = text.lastIndexOf('}');
+          if (start < 0 || end <= start) throw new Error('応答の形式が想定と違いました');
+          return JSON.parse(text.slice(start, end + 1));
+        }
+
+        function mcpCall(name, args) {
+          rpcId += 1;
+          return fetch(MCP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: rpcId,
+              method: 'tools/call',
+              params: { name: name, arguments: args || {} }
+            })
+          }).then(function (res) {
+            if (!res.ok) throw new Error('サーバーが ' + res.status + ' を返しました');
+            return res.json();
+          }).then(function (data) {
+            if (data.error) throw new Error(data.error.message || 'サーバーエラー');
+            var content = data.result && data.result.content;
+            if (!content || !content.length || typeof content[0].text !== 'string') {
+              throw new Error('応答に本文が含まれていませんでした');
+            }
+            if (data.result.isError) throw new Error('ツールがエラーを返しました');
+            return parseToolJson(content[0].text);
+          });
+        }
+
+        function fetchThreads() {
+          var args = { limit: state.limit, sort: state.sort };
+          if (state.board) args.board = state.board;
+          return mcpCall('list_threads', args).then(function (json) {
+            return json.threads || [];
+          });
+        }
+
+        function fetchPosts(threadId, afterNumber) {
+          var args = { thread_id: threadId };
+          if (afterNumber !== undefined && afterNumber !== null) args.after_number = afterNumber;
+          return mcpCall('read_thread', args);
+        }
+
+        /* ---------------- helpers ---------------- */
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined && text !== null) node.textContent = String(text);
+          return node;
+        }
+
+        function setListStatus(text, isError) {
+          els.listStatus.textContent = text;
+          els.listStatus.className = 'list-status' + (isError ? ' error' : '');
+        }
+
+        /* ---------------- favorites ---------------- */
+        var FAV_KEY = 'ch25_favorites_v1';
+        function loadFavorites() {
+          try {
+            var raw = localStorage.getItem(FAV_KEY);
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) { return []; }
+        }
+        function saveFavorites() {
+          try { localStorage.setItem(FAV_KEY, JSON.stringify(state.favorites)); } catch (e) {}
+        }
+        function isFav(threadId) {
+          return state.favorites.some(function (f) { return f.thread_id === threadId; });
+        }
+        function favSnapshot(t) {
+          return {
+            thread_id: t.thread_id,
+            title: t.title || '(無題)',
+            board: t.board || '',
+            board_name: t.board_name || t.board || '',
+            post_count: (t.total_posts != null ? t.total_posts : (t.post_count != null ? t.post_count : null)),
+            updated_at_jst: t.updated_at_jst || ''
+          };
+        }
+        function upsertFavorite(t) {
+          var snap = favSnapshot(t);
+          var idx = -1;
+          state.favorites.forEach(function (f, i) { if (f.thread_id === snap.thread_id) idx = i; });
+          if (idx >= 0) state.favorites[idx] = snap; else state.favorites.unshift(snap);
+          saveFavorites();
+        }
+        function removeFavorite(threadId) {
+          state.favorites = state.favorites.filter(function (f) { return f.thread_id !== threadId; });
+          saveFavorites();
+        }
+        state.favorites = loadFavorites();
+
+        /* ---------------- board tabs ---------------- */
+        function updateTabSelection() {
+          Array.prototype.forEach.call(els.boardTabs.children, function (child) {
+            child.setAttribute('aria-selected', child.getAttribute('data-board') === state.board ? 'true' : 'false');
+          });
+        }
+        BOARDS.forEach(function (b) {
+          var btn = el('button', 'board-tab', b.label);
+          btn.type = 'button';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('data-board', b.id);
+          btn.setAttribute('aria-selected', state.board === b.id ? 'true' : 'false');
+          btn.addEventListener('click', function () {
+            if (state.board === b.id) return;
+            state.board = b.id;
+            updateTabSelection();
+            loadThreadList();
+          });
+          els.boardTabs.appendChild(btn);
+        });
+        var favTabBtn = el('button', 'board-tab fav-tab', 'お気に入り');
+        favTabBtn.type = 'button';
+        favTabBtn.setAttribute('role', 'tab');
+        favTabBtn.setAttribute('data-board', 'fav');
+        favTabBtn.setAttribute('aria-selected', 'false');
+        favTabBtn.addEventListener('click', function () {
+          if (state.board === 'fav') return;
+          state.board = 'fav';
+          updateTabSelection();
+          renderThreadList();
+          setListStatus('お気に入り ' + state.favorites.length + ' スレッド', false);
+        });
+        els.boardTabs.appendChild(favTabBtn);
+
+        els.sortSel.addEventListener('change', function () {
+          state.sort = els.sortSel.value;
+          loadThreadList();
+        });
+        els.limitSel.addEventListener('change', function () {
+          state.limit = parseInt(els.limitSel.value, 10) || 15;
+          loadThreadList();
+        });
+        els.refreshBtn.addEventListener('click', function () { loadThreadList(); });
+        els.filterInput.addEventListener('input', function () { renderThreadList(); });
+
+        /* ---------------- thread list ---------------- */
+        function loadThreadList() {
+          if (state.board === 'fav') {
+            renderThreadList();
+            setListStatus('お気に入り ' + state.favorites.length + ' スレッド', false);
+            return;
+          }
+          setListStatus('読み込み中…', false);
+          els.refreshBtn.disabled = true;
+          fetchThreads().then(function (threads) {
+            state.threads = threads;
+            renderThreadList();
+            var now = new Date();
+            var hh = ('0' + now.getHours()).slice(-2);
+            var mm = ('0' + now.getMinutes()).slice(-2);
+            var ss = ('0' + now.getSeconds()).slice(-2);
+            setListStatus(threads.length + ' スレッド / ' + hh + ':' + mm + ':' + ss + ' 更新', false);
+            // PC では先頭スレを自動で開く（モバイルでは一覧のまま）
+            if (state.selectedId === null && threads.length && window.innerWidth > 860) {
+              openThread(threads[0].thread_id, true);
+            } else if (state.selectedId !== null) {
+              markSelected();
+            }
+          }).catch(function (err) {
+            setListStatus('一覧の取得に失敗しました: ' + err.message, true);
+            renderThreadList();
+          }).then(function () {
+            els.refreshBtn.disabled = false;
+          });
+        }
+
+        function renderThreadList() {
+          var q = els.filterInput.value.trim().toLowerCase();
+          els.threadList.textContent = '';
+          var shown = 0;
+          var source = state.board === 'fav' ? state.favorites : state.threads;
+          source.forEach(function (t) {
+            if (q && String(t.title || '').toLowerCase().indexOf(q) < 0) return;
+            shown += 1;
+            var item = el('button', 'thread-item');
+            item.type = 'button';
+            if (t.thread_id === state.selectedId) item.classList.add('selected');
+
+            item.appendChild(el('div', 'thread-item-title', t.title || '(無題)'));
+
+            var meta = el('div', 'thread-item-meta');
+            var badge = el('span', 'board-badge');
+            var dot = el('span', 'board-dot ' + (t.board || ''));
+            badge.appendChild(dot);
+            badge.appendChild(document.createTextNode(t.board_name || t.board || ''));
+            meta.appendChild(badge);
+            meta.appendChild(el('span', null, (t.post_count != null ? t.post_count : '?') + ' レス'));
+            if (t.momentum_per_day != null) {
+              meta.appendChild(el('span', null, '勢い ' + t.momentum_per_day + '/日'));
+            }
+            if (t.is_locked) meta.appendChild(el('span', 'lock-badge', 'ロック'));
+            item.appendChild(meta);
+            item.appendChild(el('div', 'thread-item-meta', t.updated_at_jst || ''));
+
+            item.addEventListener('click', function () { openThread(t.thread_id, false); });
+            els.threadList.appendChild(item);
+          });
+          if (!source.length) {
+            els.threadList.appendChild(el('div', 'empty-state', state.board === 'fav'
+              ? 'お気に入りはまだありません。スレッドを開いて「☆ お気に入り」ボタンで追加できます'
+              : 'スレッドがありません'));
+          } else if (!shown) {
+            els.threadList.appendChild(el('div', 'empty-state', '絞り込みに一致するスレッドがありません'));
+          }
+        }
+
+        function markSelected() {
+          Array.prototype.forEach.call(els.threadList.children, function (child, i) {
+            // children include only rendered items in order of filtered list; simplest: re-render
+          });
+          renderThreadList();
+        }
+
+        /* ---------------- thread view ---------------- */
+        function openThread(threadId, silent) {
+          state.selectedId = threadId;
+          state.thread = null;
+          state.posts = [];
+          state.loadedAll = false;
+          renderThreadList();
+          if (!silent) document.body.setAttribute('data-view', 'thread');
+          renderThreadLoading();
+          loadThreadInitial(threadId);
+        }
+
+        function renderThreadLoading() {
+          els.pane.textContent = '';
+          var box = el('div', 'empty-state');
+          box.appendChild(el('div', 'big', '読み込み中…'));
+          box.appendChild(document.createTextNode('スレッドを取得しています。'));
+          els.pane.appendChild(box);
+        }
+
+        function loadThreadInitial(threadId) {
+          var seq = ++state.requestSeq;
+          state.loadingThread = true;
+          fetchPosts(threadId).then(function (json) {
+            if (seq !== state.requestSeq) return;
+            state.thread = json.thread || null;
+            if (state.thread && isFav(state.thread.thread_id)) upsertFavorite(state.thread);
+            state.posts = (json.posts || []).slice().sort(function (a, b) { return a.number - b.number; });
+            var total = state.thread && state.thread.total_posts;
+            state.loadedAll = total != null && state.posts.length >= total;
+            state.loadingThread = false;
+            renderThread();
+            els.scroller.scrollTop = 0;
+          }).catch(function (err) {
+            if (seq !== state.requestSeq) return;
+            state.loadingThread = false;
+            renderThreadError('スレッドの取得に失敗しました: ' + err.message, threadId);
+          });
+        }
+
+        function renderThreadError(message, threadId) {
+          els.pane.textContent = '';
+          var box = el('div', 'empty-state');
+          box.appendChild(el('div', 'big', '読み込めませんでした'));
+          box.appendChild(document.createTextNode(message));
+          box.appendChild(document.createElement('br'));
+          var retry = el('button', 'btn', '再試行');
+          retry.type = 'button';
+          retry.style.marginTop = '14px';
+          retry.addEventListener('click', function () { loadThreadInitial(threadId); });
+          box.appendChild(retry);
+          els.pane.appendChild(box);
+        }
+
+        function renderThread() {
+          var t = state.thread;
+          els.pane.textContent = '';
+          if (!t) { renderThreadLoading(); return; }
+
+          var head = el('div', 'thread-head');
+          var top = el('div', 'thread-head-top');
+          var back = el('button', 'btn back-btn', '← 一覧');
+          back.type = 'button';
+          back.addEventListener('click', function () {
+            document.body.setAttribute('data-view', 'list');
+          });
+          top.appendChild(back);
+          top.appendChild(el('h1', 'thread-title', t.title || '(無題)'));
+          head.appendChild(top);
+
+          var meta = el('div', 'thread-head-meta');
+          var badge = el('span', 'board-badge');
+          badge.appendChild(el('span', 'board-dot ' + (t.board || '')));
+          badge.appendChild(document.createTextNode(t.board_name || t.board || ''));
+          meta.appendChild(badge);
+          meta.appendChild(el('span', null, '全 ' + (t.total_posts != null ? t.total_posts : '?') + ' レス'));
+          meta.appendChild(el('span', null, '表示中 ' + state.posts.length + ' 件' + (state.posts.length ? '（' + state.posts[0].number + '〜' + state.posts[state.posts.length - 1].number + '）' : '')));
+          if (t.is_locked) meta.appendChild(el('span', 'lock-badge', 'ロック中'));
+          head.appendChild(meta);
+
+          if (t.thread_id) {
+            var threadUrl = 'https://25ch.jp/thread/' + t.thread_id;
+            var urlRow = el('div', 'thread-url-row');
+            var urlLink = el('a', 'thread-url-link', threadUrl);
+            urlLink.href = threadUrl;
+            urlLink.target = '_blank';
+            urlLink.rel = 'noopener noreferrer';
+            urlLink.setAttribute('aria-label', 'このスレッドを新しいタブで開く');
+            urlRow.appendChild(urlLink);
+
+            var copyText = (t.title || '(無題)') + '\n' + threadUrl;
+            var copyBtn = el('button', 'btn copy-url-btn', 'タイトルとURLをコピー');
+            copyBtn.type = 'button';
+            copyBtn.setAttribute('aria-label', 'スレッドのタイトルとURLをコピー');
+            (function (btn, text) {
+              btn.addEventListener('click', function () {
+                function done(ok) {
+                  if (ok) {
+                    btn.textContent = 'コピーしました';
+                    btn.classList.add('copied');
+                    setThreadStatus('タイトルとURLをコピーしました', false);
+                  } else {
+                    btn.textContent = 'コピーできませんでした';
+                    setThreadStatus('コピーに失敗しました。URLを長押しまたは右クリックでコピーしてください', true);
+                  }
+                  window.setTimeout(function () {
+                    btn.textContent = 'タイトルとURLをコピー';
+                    btn.classList.remove('copied');
+                  }, 2200);
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () {
+                    fallbackCopy(text, done);
+                  });
+                } else {
+                  fallbackCopy(text, done);
+                }
+              });
+            })(copyBtn, copyText);
+            urlRow.appendChild(copyBtn);
+
+            var favBtn = el('button', 'btn fav-toggle-btn', isFav(t.thread_id) ? '★ お気に入り済み' : '☆ お気に入り');
+            favBtn.type = 'button';
+            if (isFav(t.thread_id)) favBtn.classList.add('faved');
+            favBtn.setAttribute('aria-label', 'このスレッドをお気に入りに追加または解除');
+            (function (btn, threadMeta) {
+              btn.addEventListener('click', function () {
+                if (isFav(threadMeta.thread_id)) {
+                  removeFavorite(threadMeta.thread_id);
+                  btn.textContent = '☆ お気に入り';
+                  btn.classList.remove('faved');
+                  setThreadStatus('お気に入りから外しました', false);
+                } else {
+                  upsertFavorite(threadMeta);
+                  btn.textContent = '★ お気に入り済み';
+                  btn.classList.add('faved');
+                  setThreadStatus('お気に入りに追加しました', false);
+                }
+                if (state.board === 'fav') renderThreadList();
+              });
+            })(favBtn, t);
+            urlRow.appendChild(favBtn);
+            head.appendChild(urlRow);
+
+            // 1000レス到達スレ: 末尾レスから次スレURLを探して案内する
+            if (t.total_posts != null && t.total_posts >= 1000) {
+              var successorId = findSuccessorId(state.posts, t.thread_id);
+              if (successorId) {
+                var sucRow = el('div', 'thread-url-row');
+                sucRow.appendChild(el('span', 'note', 'このスレは1000レスに到達しています。'));
+                var sucBtn = el('button', 'btn', '次のスレを開く（' + successorId + '）');
+                sucBtn.type = 'button';
+                (function (sid) {
+                  sucBtn.addEventListener('click', function () { openThread(sid, false); });
+                })(successorId);
+                sucRow.appendChild(sucBtn);
+                head.appendChild(sucRow);
+                maybeAutoFavoriteSuccessor(t, successorId);
+              }
+            }
+          }
+
+          var actions = el('div', 'thread-actions');
+          var loadAllBtn = el('button', 'btn', state.loadedAll ? '全件表示済み' : '最初から全件読む');
+          loadAllBtn.type = 'button';
+          loadAllBtn.disabled = state.loadedAll || state.loadingThread;
+          loadAllBtn.addEventListener('click', function () { loadAllPosts(loadAllBtn); });
+          actions.appendChild(loadAllBtn);
+
+          var newerBtn = el('button', 'btn', '新着を取得');
+          newerBtn.type = 'button';
+          newerBtn.disabled = state.loadingThread;
+          newerBtn.addEventListener('click', function () { loadNewerPosts(newerBtn); });
+          actions.appendChild(newerBtn);
+
+          var note = el('span', 'note', state.loadedAll ? '' : 'いまは最新50件を表示しています');
+          note.id = 'threadNote';
+          actions.appendChild(note);
+          head.appendChild(actions);
+          els.pane.appendChild(head);
+
+          var status = el('div', 'thread-status');
+          status.id = 'threadStatus';
+          status.setAttribute('role', 'status');
+          els.pane.appendChild(status);
+
+          var list = el('div', 'posts');
+          list.id = 'postList';
+          state.posts.forEach(function (p) { list.appendChild(renderPost(p)); });
+          els.pane.appendChild(list);
+        }
+
+        function findSuccessorId(posts, currentId) {
+          var re = /25ch\.jp\/thread\/(\d+)/g;
+          for (var i = posts.length - 1; i >= 0; i--) {
+            var body = posts[i].body || '';
+            var m;
+            re.lastIndex = 0;
+            var found = null;
+            while ((m = re.exec(body)) !== null) {
+              var id = parseInt(m[1], 10);
+              if (id !== currentId) found = id;
+            }
+            if (found) return found;
+          }
+          return null;
+        }
+
+        function maybeAutoFavoriteSuccessor(currentThread, successorId) {
+          if (!isFav(currentThread.thread_id)) return;
+          if (isFav(successorId)) return;
+          if (state.successorHandledFor === currentThread.thread_id) return;
+          state.successorHandledFor = currentThread.thread_id;
+          fetchPosts(successorId).then(function (json) {
+            if (json.thread) {
+              upsertFavorite(json.thread);
+              setThreadStatus('次のスレ「' + (json.thread.title || '') + '」をお気に入りに追加しました', false);
+              if (state.board === 'fav') renderThreadList();
+            }
+          }).catch(function () {});
+        }
+
+        function fallbackCopy(text, done) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            done(ok);
+          } catch (e) {
+            done(false);
+          }
+        }
+
+        function setThreadStatus(text, isError) {
+          var s = document.getElementById('threadStatus');
+          if (!s) return;
+          s.textContent = text || '';
+          s.className = 'thread-status' + (isError ? ' error' : '');
+        }
+
+        /* 本文: >>N アンカーと URL だけ要素化し、それ以外は必ずテキストノードで描く */
+        var TOKEN_RE = /(>>\d+(?:-\d+)?|https?:\/\/[^\s<>"'）」]+)/g;
+        function renderBody(body) {
+          var frag = document.createDocumentFragment();
+          var text = body == null ? '' : String(body);
+          var last = 0;
+          var m;
+          TOKEN_RE.lastIndex = 0;
+          while ((m = TOKEN_RE.exec(text)) !== null) {
+            if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+            var token = m[0];
+            if (token.charAt(0) === '>') {
+              var a = el('button', 'anchor-link', token);
+              a.type = 'button';
+              var firstNum = parseInt(token.slice(2), 10);
+              a.setAttribute('data-target', String(firstNum));
+              a.setAttribute('aria-label', firstNum + ' 番のレスへ移動');
+              (function (btn, num) {
+                btn.addEventListener('click', function () { jumpToPost(num); });
+              })(a, firstNum);
+              frag.appendChild(a);
+            } else {
+              var link = el('a', null, token);
+              link.href = token;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer nofollow';
+              frag.appendChild(link);
+            }
+            last = m.index + token.length;
+          }
+          if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+          return frag;
+        }
+
+        function renderPost(p) {
+          var art = el('article', 'post');
+          art.id = 'post-' + p.number;
+          var head = el('div', 'post-head');
+          head.appendChild(el('span', 'post-num', p.number));
+          head.appendChild(el('span', 'post-name', p.name || '名無し'));
+          head.appendChild(el('span', null, p.posted_at_jst || ''));
+          if (p.id) head.appendChild(el('span', 'post-id', 'ID:' + p.id));
+          if (state.thread && state.thread.thread_id) {
+            var postUrl = 'https://25ch.jp/thread/' + state.thread.thread_id + '/' + p.number;
+            var copyBtn = el('button', 'post-copy-btn');
+            copyBtn.type = 'button';
+            copyBtn.title = 'このレスの直リンクをコピー';
+            copyBtn.setAttribute('aria-label', p.number + ' 番のレスの直リンクをコピー');
+            copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+            (function (btn, url, num) {
+              btn.addEventListener('click', function () {
+                function done(ok) {
+                  if (ok) {
+                    btn.classList.add('copied');
+                    btn.title = 'コピーしました';
+                    setThreadStatus(num + ' 番のレスの直リンクをコピーしました', false);
+                  } else {
+                    setThreadStatus('コピーに失敗しました。URL: ' + url, true);
+                  }
+                  window.setTimeout(function () {
+                    btn.classList.remove('copied');
+                    btn.title = 'このレスの直リンクをコピー';
+                  }, 2200);
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(url).then(function () { done(true); }).catch(function () {
+                    fallbackCopy(url, done);
+                  });
+                } else {
+                  fallbackCopy(url, done);
+                }
+              });
+            })(copyBtn, postUrl, p.number);
+            head.appendChild(copyBtn);
+          }
+          art.appendChild(head);
+          var body = el('div', 'post-body');
+          body.appendChild(renderBody(p.body));
+          art.appendChild(body);
+          return art;
+        }
+
+        function jumpToPost(num) {
+          var target = document.getElementById('post-' + num);
+          if (target) { highlightAndScroll(target); return; }
+          if (!state.loadedAll && state.thread) {
+            setThreadStatus(num + ' 番のレスは未読み込みのため、全件読み込みます…', false);
+            loadAllPosts(null, function () {
+              var t2 = document.getElementById('post-' + num);
+              if (t2) highlightAndScroll(t2);
+              else setThreadStatus(num + ' 番のレスは見つかりませんでした', true);
+            });
+          } else {
+            setThreadStatus(num + ' 番のレスは見つかりませんでした', true);
+          }
+        }
+
+        function highlightAndScroll(target) {
+          target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          target.classList.add('highlight');
+          window.setTimeout(function () { target.classList.remove('highlight'); }, 2600);
+        }
+
+        /* 全件読み込み: after_number を辿って 1 から最後まで集める。
+           サーバーは after_number=0 を「最新50件」として扱うため、開始カーソルには 0.5 を使う。 */
+        function loadAllPosts(btn, done) {
+          if (!state.thread || state.loadingThread) { if (done) done(); return; }
+          var threadId = state.thread.thread_id;
+          var seq = state.requestSeq;
+          var total = state.thread.total_posts || 0;
+          state.loadingThread = true;
+          if (btn) { btn.disabled = true; btn.textContent = '読み込み中…'; }
+          setThreadStatus('全件読み込み中…', false);
+
+          var byNumber = new Map();
+          state.posts.forEach(function (p) { byNumber.set(p.number, p); });
+          var cursor = 0;
+          var guard = 0;
+
+          function step() {
+            if (seq !== state.requestSeq) return;
+            if (guard++ > 60) { finish(new Error('読み込みが終わりませんでした')); return; }
+            var after = cursor === 0 ? 0.5 : cursor;
+            fetchPosts(threadId, after).then(function (json) {
+              if (seq !== state.requestSeq) return;
+              var posts = json.posts || [];
+              if (!posts.length) { finish(null); return; }
+              posts.forEach(function (p) { byNumber.set(p.number, p); });
+              var lastNum = posts[posts.length - 1].number;
+              setThreadStatus('全件読み込み中… ' + byNumber.size + (total ? ' / ' + total : '') + ' 件', false);
+              if (lastNum <= cursor || (total && lastNum >= total)) { finish(null); return; }
+              cursor = lastNum;
+              step();
+            }).catch(function (err) { finish(err); });
+          }
+
+          function finish(err) {
+            if (seq !== state.requestSeq) return;
+            state.loadingThread = false;
+            if (err) {
+              setThreadStatus('全件読み込みに失敗しました: ' + err.message, true);
+              if (btn) { btn.disabled = false; btn.textContent = '最初から全件読む'; }
+            } else {
+              state.posts = Array.from(byNumber.values()).sort(function (a, b) { return a.number - b.number; });
+              state.loadedAll = total ? state.posts.length >= total : true;
+              renderThread();
+              setThreadStatus('全 ' + state.posts.length + ' 件を表示しています', false);
+            }
+            if (done) done();
+          }
+
+          step();
+        }
+
+        /* 新着: 最後のレス番号より後だけを取得して末尾に足す */
+        function loadNewerPosts(btn) {
+          if (!state.thread || state.loadingThread) return;
+          var threadId = state.thread.thread_id;
+          var seq = state.requestSeq;
+          var lastNum = state.posts.length ? state.posts[state.posts.length - 1].number : 0;
+          state.loadingThread = true;
+          if (btn) btn.disabled = true;
+          setThreadStatus('新着を確認中…', false);
+          fetchPosts(threadId, lastNum).then(function (json) {
+            if (seq !== state.requestSeq) return;
+            state.loadingThread = false;
+            var fresh = json.posts || [];
+            if (json.thread) state.thread = json.thread;
+            if (!fresh.length) {
+              if (btn) btn.disabled = false;
+              setThreadStatus('新着はありません', false);
+              return;
+            }
+            var list = document.getElementById('postList');
+            var known = new Set(state.posts.map(function (p) { return p.number; }));
+            var added = 0;
+            fresh.forEach(function (p) {
+              if (known.has(p.number)) return;
+              state.posts.push(p);
+              if (list) list.appendChild(renderPost(p));
+              added += 1;
+            });
+            state.posts.sort(function (a, b) { return a.number - b.number; });
+            var total = state.thread && state.thread.total_posts;
+            if (total != null && state.posts.length >= total) state.loadedAll = true;
+            if (btn) btn.disabled = false;
+            setThreadStatus(added ? '新着 ' + added + ' 件を追加しました' : '新着はありません', false);
+          }).catch(function (err) {
+            if (seq !== state.requestSeq) return;
+            state.loadingThread = false;
+            if (btn) btn.disabled = false;
+            setThreadStatus('新着の取得に失敗しました: ' + err.message, true);
+          });
+        }
+
+        loadThreadList();
+      })();
+    </script>
+  </body>
+</html>
